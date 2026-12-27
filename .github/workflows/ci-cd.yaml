@@ -1,5 +1,4 @@
-
-name: Wisecow CI Pipeline
+name: Wisecow CI-CD Pipeline
 
 on:
   push:
@@ -34,3 +33,25 @@ jobs:
           tags: |
             ghcr.io/avinesh8607/wisecow:latest
             ghcr.io/avinesh8607/wisecow:${{ github.sha }}
+
+  deploy:
+    needs: build-and-push
+    runs-on: self-hosted
+
+    steps:
+      - name: Check Kubernetes connection
+        shell: powershell
+        run: |
+          kubectl get nodes
+          kubectl get deployments
+
+      - name: Deploy latest image to Kubernetes
+        shell: powershell
+        run: |
+          kubectl set image deployment/wisecow-deployment wisecow=ghcr.io/avinesh8607/wisecow:${{ github.sha }}
+
+      - name: Verify Kubernetes rollout
+        shell: powershell
+        run: |
+          kubectl rollout status deployment/wisecow-deployment --timeout=180s
+          kubectl get pods
